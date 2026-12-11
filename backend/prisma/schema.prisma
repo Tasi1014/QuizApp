@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum CorrectOption {
+  A
+  B
+  C
+  D
+}
+
+model User {
+  id           String        @id @default(uuid())
+  fullName     String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(USER)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  attempts     QuizAttempt[]
+  bookmarks    Bookmark[]
+
+  @@map("users")
+}
+
+model Subject {
+  id          Int           @id @default(autoincrement())
+  code        String        @unique // e.g., "CACS351"
+  name        String        @unique // e.g., "Mobile Programming"
+  semester    Int           @default(6)
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  questions   Question[]
+  attempts    QuizAttempt[]
+
+  @@map("subjects")
+}
+
+model Question {
+  id            Int           @id @default(autoincrement())
+  subjectId     Int
+  questionText  String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctOption CorrectOption
+  explanation   String?
+  examYear      String?       // e.g., "2080", "2081" (for TU past papers)
+  isDeleted     Boolean       @default(false) // Soft-delete so Android SQLite knows what to remove on sync
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  subject       Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  bookmarks     Bookmark[]
+
+  @@index([subjectId])
+  @@index([updatedAt])
+  @@map("questions")
+}
+
+model Bookmark {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  questionId Int
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@map("bookmarks")
+}
+
+model QuizAttempt {
+  id             Int      @id @default(autoincrement())
+  userId         String
+  subjectId      Int
+  score          Int
+  totalQuestions Int      @default(10)
+  takenAt        DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject        Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("quiz_attempts")
+}
