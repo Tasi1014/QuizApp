@@ -13,10 +13,23 @@ build/
 
 # AI & Editor files
 AGENTS.md
+skills-lock.json
+.agents/
+.claude/
+.cursor/
+.windsurf/
 .vscode/
 .idea/
+.vscode/
+.idea/
+
+# Prisma & Database
+prisma/dev.db*
+
 
 # OS & Logs
 .DS_Store
 Thumbs.db
 *.log
+npm-debug.log*
+pnpm-debug.log*
