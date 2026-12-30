@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --forest: #1C2D24;
+  --forest-light: #2E473A;
+  --terracotta: #D96C47;
+  --terracotta-soft: #FCECE6;
+  --background: #F9F9F6;
+  --surface: #FFFFFF;
+  --border-subtle: #E4E4DE;
+  --text-primary: #161B18;
+  --text-secondary: #5C6660;
+  --correct: #1E8E5A;
+  --correct-soft: #EAF6F0;
+  --wrong: #D9383A;
+  --wrong-soft: #FDECEC;
+}
+
+@theme inline {
+  --color-forest: var(--forest);
+  --color-forest-light: var(--forest-light);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-soft: var(--terracotta-soft);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border-subtle: var(--border-subtle);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-correct: var(--correct);
+  --color-correct-soft: var(--correct-soft);
+  --color-wrong: var(--wrong);
+  --color-wrong-soft: var(--wrong-soft);
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
