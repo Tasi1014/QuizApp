@@ -7,12 +7,14 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { SubjectsService } from './subjects.service.js';
 import { CreateSubjectDto } from './dto/create-subject.dto.js';
 import { UpdateSubjectDto } from './dto/update-subject.dto.js';
+import { QuerySubjectsDto } from './dto/query-subjects.dto.js';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
@@ -22,8 +24,8 @@ export class SubjectsController {
   constructor(private readonly subjectsService: SubjectsService) {}
 
   @Get()
-  findAll() {
-    return this.subjectsService.findAll();
+  findAll(@Query() query: QuerySubjectsDto) {
+    return this.subjectsService.findAll(query);
   }
 
   @Get(':id')

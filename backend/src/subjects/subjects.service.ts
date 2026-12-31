@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateSubjectDto } from './dto/create-subject.dto.js';
 import { UpdateSubjectDto } from './dto/update-subject.dto.js';
+import { QuerySubjectsDto } from './dto/query-subjects.dto.js';
 
 const ACTIVE_QUESTIONS_INCLUDE = {
   _count: {
@@ -21,8 +22,9 @@ const ACTIVE_QUESTIONS_INCLUDE = {
 export class SubjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(query: QuerySubjectsDto = {}) {
     return this.prisma.subject.findMany({
+      where: query.semester ? { semester: query.semester } : undefined,
       orderBy: { code: 'asc' },
       include: ACTIVE_QUESTIONS_INCLUDE,
     });

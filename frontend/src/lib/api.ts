@@ -61,7 +61,9 @@ export async function apiRequest<T>(
   const token = getStoredToken();
 
   const requestHeaders = new Headers(headers);
-  if (rest.body && !requestHeaders.has('Content-Type')) {
+  const isFormData =
+    typeof FormData !== 'undefined' && rest.body instanceof FormData;
+  if (rest.body && !isFormData && !requestHeaders.has('Content-Type')) {
     requestHeaders.set('Content-Type', 'application/json');
   }
   if (token && !requestHeaders.has('Authorization')) {
@@ -107,14 +109,24 @@ export const api = {
     apiRequest<T>(path, {
       ...options,
       method: 'POST',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body:
+        body === undefined
+          ? undefined
+          : typeof FormData !== 'undefined' && body instanceof FormData
+            ? body
+            : JSON.stringify(body),
     }),
 
   patch: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     apiRequest<T>(path, {
       ...options,
       method: 'PATCH',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body:
+        body === undefined
+          ? undefined
+          : typeof FormData !== 'undefined' && body instanceof FormData
+            ? body
+            : JSON.stringify(body),
     }),
 
   delete: <T>(path: string, options?: RequestOptions) =>
