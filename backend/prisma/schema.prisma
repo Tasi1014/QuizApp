@@ -107,16 +107,17 @@ model QuizAttempt {
 }
 
 model PastPaper {
-  id          Int      @id @default(autoincrement())
-  subjectId   Int
-  examYear    String   // e.g., "2080", "2081"
-  title       String?  // Optional, e.g., "TU Board Exam - Regular"
-  imageUrl    String   // Cloud URL (Cloudinary / MinIO / S3) of the uploaded paper image
-  isDeleted   Boolean  @default(false) // Soft-delete so Android offline sync stays clean
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            Int      @id @default(autoincrement())
+  subjectId     Int
+  examYear      String?  // null = Practice Question Paper; "2081" / "2026" = Past-Year Paper
+  title         String?  // Optional label, e.g., "Model Set 1" or "TU Board Exam"
+  imageUrl      String   // Cloudinary secure_url
+  imagePublicId String   // Cloudinary public_id (needed to delete/replace the image)
+  isDeleted     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@index([subjectId])
   @@index([examYear])

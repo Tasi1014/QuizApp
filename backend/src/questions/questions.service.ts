@@ -1,9 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateQuestionDto } from './dto/create-question.dto.js';
 import { UpdateQuestionDto } from './dto/update-question.dto.js';
 import { QueryQuestionsDto } from './dto/query-questions.dto.js';
+
+const MAX_QUESTIONS_PER_EXAM_YEAR = 10;
 
 const SUBJECT_SELECT = {
   subject: {
@@ -19,6 +25,12 @@ const SUBJECT_SELECT = {
 export class QuestionsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private normalizeExamYear(examYear?: string | null): string | null {
+    if (examYear === null || examYear === undefined) return null;
+    const trimmed = examYear.trim();
+    return trimmed === '' ? null : trimmed;
+  }
+
   private async ensureSubjectExists(subjectId: number) {
     const subject = await this.prisma.subject.findUnique({
       where: { id: subjectId },
@@ -30,6 +42,68 @@ export class QuestionsService {
     }
   }
 
+  private async ensureExamYearLimit(
+    subjectId: number,
+    examYear: string,
+    excludeQuestionId?: number,
+  ) {
+    const count = await this.prisma.question.count({
+      where: {
+        subjectId,
+        examYear,
+        isDeleted: false,
+        ...(excludeQuestionId !== undefined && {
+          id: { not: excludeQuestionId },
+        }),
+      },
+    });
+
+    if (count >= MAX_QUESTIONS_PER_EXAM_YEAR) {
+      throw new BadRequestException(
+        `Exam year ${examYear} for this subject already has the maximum of 10 MCQs.`,
+      );
+    }
+  }
+
+  async getFilters(subjectId: number) {
+    await this.ensureSubjectExists(subjectId);
+
+    const groups = await this.prisma.question.groupBy({
+      by: ['examYear'],
+      where: {
+        subjectId,
+        isDeleted: false,
+      },
+      _count: {
+        _all: true,
+      },
+    });
+
+    let practiceCount = 0;
+    const years: { year: string; count: number }[] = [];
+
+    for (const group of groups) {
+      const count = group._count._all;
+      if (count <= 0) continue;
+
+      if (group.examYear === null) {
+        practiceCount += count;
+      } else {
+        years.push({ year: group.examYear, count });
+      }
+    }
+
+    years.sort((a, b) =>
+      b.year.localeCompare(a.year, undefined, { numeric: true }),
+    );
+
+    return {
+      subjectId,
+      years,
+      practiceCount,
+    };
+  }
+
   async findAll(query: QueryQuestionsDto) {
     const where: Prisma.QuestionWhereInput = {
       isDeleted: false,
@@ -39,15 +113,13 @@ export class QuestionsService {
       where.subjectId = query.subjectId;
     }
 
-    if (query.examYear?.trim()) {
-      where.examYear = query.examYear.trim();
-    }
-
-    if (query.search?.trim()) {
-      where.questionText = {
-        contains: query.search.trim(),
-        mode: 'insensitive',
-      };
+    if (query.examYear !== undefined) {
+      const normalized = query.examYear.trim();
+      if (normalized.toLowerCase() === 'practice') {
+        where.examYear = null;
+      } else if (normalized !== '') {
+        where.examYear = normalized;
+      }
     }
 
     return this.prisma.question.findMany({
@@ -73,6 +145,11 @@ export class QuestionsService {
   async create(dto: CreateQuestionDto) {
     await this.ensureSubjectExists(dto.subjectId);
 
+    const normalizedExamYear = this.normalizeExamYear(dto.examYear);
+    if (normalizedExamYear !== null) {
+      await this.ensureExamYearLimit(dto.subjectId, normalizedExamYear);
+    }
+
     return this.prisma.question.create({
       data: {
         subjectId: dto.subjectId,
@@ -83,17 +160,27 @@ export class QuestionsService {
         optionD: dto.optionD.trim(),
         correctOption: dto.correctOption,
         explanation: dto.explanation?.trim() || null,
-        examYear: dto.examYear?.trim() || null,
+        examYear: normalizedExamYear,
       },
       include: SUBJECT_SELECT,
     });
   }
 
   async update(id: number, dto: UpdateQuestionDto) {
-    await this.findOne(id);
+    const existing = await this.findOne(id);
 
+    const targetSubjectId = dto.subjectId ?? existing.subjectId;
     if (dto.subjectId !== undefined) {
       await this.ensureSubjectExists(dto.subjectId);
+    }
+
+    const targetExamYear =
+      dto.examYear !== undefined
+        ? this.normalizeExamYear(dto.examYear)
+        : existing.examYear;
+
+    if (targetExamYear !== null) {
+      await this.ensureExamYearLimit(targetSubjectId, targetExamYear, id);
     }
 
     return this.prisma.question.update({
@@ -114,7 +201,7 @@ export class QuestionsService {
           explanation: dto.explanation.trim() || null,
         }),
         ...(dto.examYear !== undefined && {
-          examYear: dto.examYear.trim() || null,
+          examYear: targetExamYear,
         }),
       },
       include: SUBJECT_SELECT,

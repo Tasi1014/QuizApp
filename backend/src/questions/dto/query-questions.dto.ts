@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString } from 'class-validator';
+import { IsInt, IsOptional, Matches } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class QueryQuestionsDto {
@@ -8,10 +8,9 @@ export class QueryQuestionsDto {
   subjectId?: number;
 
   @IsOptional()
-  @IsString()
+  @Matches(/^(practice|(19|20)\d{2})$/i, {
+    message:
+      'examYear must be "practice" or a valid 4-digit year (e.g., 2081 or 2026)',
+  })
   examYear?: string;
-
-  @IsOptional()
-  @IsString()
-  search?: string;
 }

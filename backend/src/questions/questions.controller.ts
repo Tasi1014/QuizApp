@@ -25,6 +25,11 @@ import { Roles } from '../auth/roles.decorator.js';
 export class QuestionsController {
   constructor(private readonly questionsService: QuestionsService) {}
 
+  @Get('filters')
+  getFilters(@Query('subjectId', ParseIntPipe) subjectId: number) {
+    return this.questionsService.getFilters(subjectId);
+  }
+
   @Get()
   findAll(@Query() query: QueryQuestionsDto) {
     return this.questionsService.findAll(query);

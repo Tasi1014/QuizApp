@@ -61,6 +61,17 @@ export interface CreateSubjectPayload {
 
 export type UpdateSubjectPayload = Partial<CreateSubjectPayload>;
 
+export interface QuestionYearCount {
+  year: string;
+  count: number;
+}
+
+export interface QuestionFiltersResponse {
+  subjectId: number;
+  years: QuestionYearCount[];
+  practiceCount: number;
+}
+
 export interface CreateQuestionPayload {
   subjectId: number;
   questionText: string;
@@ -70,7 +81,20 @@ export interface CreateQuestionPayload {
   optionD: string;
   correctOption: CorrectOption;
   explanation?: string;
-  examYear?: string;
+  examYear?: string | null;
 }
 
 export type UpdateQuestionPayload = Partial<CreateQuestionPayload>;
+
+export interface PastPaper {
+  id: number;
+  subjectId: number;
+  examYear: string | null;
+  title: string | null;
+  imageUrl: string;
+  imagePublicId: string;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+  subject?: QuestionSubjectRef;
+}

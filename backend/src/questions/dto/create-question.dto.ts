@@ -4,8 +4,10 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  ValidateIf,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { CorrectOption } from '@prisma/client';
 
 export class CreateQuestionDto {
@@ -42,7 +44,15 @@ export class CreateQuestionDto {
   @IsString()
   explanation?: string;
 
-  @IsOptional()
-  @IsString()
-  examYear?: string;
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+  })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString({ message: 'examYear must be a string' })
+  @Matches(/^(19|20)\d{2}$/, {
+    message: 'examYear must be a valid 4-digit year (e.g., 2081 or 2026)',
+  })
+  examYear?: string | null;
 }
